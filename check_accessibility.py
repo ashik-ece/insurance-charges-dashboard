@@ -1,0 +1,150 @@
+"""Greyscale and colour-vision-deficiency (CVD) check for the dashboard palette.
+
+Run from the project root:   python3 check_accessibility.py
+Needs: numpy, Pillow.  Reads screenshots/01_default_view.png, 03_bmi_colour.png, _layout.json and writes
+  screenshots/accessibility_check.png   (original / greyscale / 3 CVD simulations)
+  ACCESSIBILITY.md                      (numbers: luminance, contrast, lightness steps)
+
+CVD simulation uses the Machado, Oliveira & Fernandes (2009) matrices at full severity,
+applied in linear RGB. Greyscale uses the Rec. 709 relative luminance.
+"""
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+from PIL import Image, ImageDraw, ImageFont
+
+ROOT = Path(__file__).resolve().parent
+SHOTS = ROOT / "screenshots"
+RAW = SHOTS
+
+# --- palette used in the dashboard (keep in sync with js/config.js) ---
+PALETTE = {
+    "Smoker (orange)": "#E69F00",
+    "Non-smoker (blue)": "#0072B2",
+    "Bars: all people (grey)": "#7F7F7F",
+    "BMI Underweight": None, "BMI Normal": None, "BMI Overweight": None, "BMI Obese": None,
+}
+# viridis samples used for the BMI colouring (d3.interpolateViridis at 0.86 / 0.62 / 0.36 / 0.04)
+VIRIDIS = {"BMI Underweight": "#a2da37", "BMI Normal": "#26ad81", "BMI Overweight": "#2e6f8e", "BMI Obese": "#471063"}
+PALETTE.update(VIRIDIS)
+
+MACHADO = {  # severity 1.0, linear RGB
+    "Deuteranopia": np.array([[0.367322, 0.860646, -0.227968], [0.280085, 0.672501, 0.047413], [-0.011820, 0.042940, 0.968881]]),
+    "Protanopia":   np.array([[0.152286, 1.052583, -0.204868], [0.114503, 0.786281, 0.099216], [-0.003882, -0.048116, 1.051998]]),
+    "Tritanopia":   np.array([[1.255528, -0.076749, -0.178779], [-0.078411, 0.930809, 0.147602], [0.004733, 0.691367, 0.303900]]),
+}
+
+
+def hex_rgb(h):
+    h = h.lstrip("#")
+    return np.array([int(h[i:i + 2], 16) for i in (0, 2, 4)], dtype=float) / 255.0
+
+
+def to_linear(c):
+    return np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
+
+
+def to_srgb(c):
+    c = np.clip(c, 0, 1)
+    return np.where(c <= 0.0031308, c * 12.92, 1.055 * (c ** (1 / 2.4)) - 0.055)
+
+
+def luminance(rgb):               # Rec. 709 relative luminance of an sRGB colour (0..1)
+    return float(to_linear(rgb) @ np.array([0.2126, 0.7152, 0.0722]))
+
+
+def lstar(y):                     # CIE lightness (0..100) from relative luminance
+    return 116 * (y ** (1 / 3)) - 16 if y > 0.008856 else 903.3 * y
+
+
+def contrast(a, b):
+    la, lb = sorted([luminance(a), luminance(b)], reverse=True)
+    return (la + 0.05) / (lb + 0.05)
+
+
+def simulate(img_arr, matrix):
+    lin = to_linear(img_arr)
+    return to_srgb(lin @ matrix.T)
+
+
+def greyscale(img_arr):
+    g = to_linear(img_arr) @ np.array([0.2126, 0.7152, 0.0722])
+    g = to_srgb(g)
+    return np.stack([g, g, g], axis=-1)
+
+
+def numbers():
+    rows = []
+    for name, hx in PALETTE.items():
+        rgb = hex_rgb(hx)
+        y = luminance(rgb)
+        rows.append((name, hx.upper(), y, lstar(y)))
+    return rows
+
+
+def cvd_distinct(a, b):
+    """Smallest lightness difference (L*) between two colours after each CVD simulation."""
+    out = {}
+    for name, m in MACHADO.items():
+        sa, sb = [to_srgb(to_linear(hex_rgb(c)) @ m.T) for c in (a, b)]
+        out[name] = abs(lstar(luminance(sa)) - lstar(luminance(sb)))
+    return out
+
+
+def figure(src, out_name, label):
+    img = Image.open(RAW / src).convert("RGB")
+    meta = json.load(open(RAW / "_layout.json"))
+    r = meta["bmicolor"]["scatter"]                       # scatter svg rectangle in CSS px (screenshots are 2x)
+    box = tuple(int(v) for v in ((r["x"] - 70) * 2, (r["y"] - 10) * 2, (r["x"] + r["w"] + 10) * 2, (r["y"] + r["h"] - 4) * 2))
+    crop = img.crop(box)
+    arr = np.asarray(crop, dtype=float) / 255.0
+    panels = [("Original", arr), ("Greyscale", greyscale(arr))] + [(n, simulate(arr, m)) for n, m in MACHADO.items()]
+    w, h = crop.size
+    cols = 2
+    rows = (len(panels) + 1) // 2
+    pad, head = 24, 60
+    font = ImageFont.truetype("/System/Library/Fonts/Helvetica.ttc", 34)
+    canvas = Image.new("RGB", (cols * w + (cols + 1) * pad, rows * (h + head) + pad), "white")
+    d = ImageDraw.Draw(canvas)
+    for i, (name, a) in enumerate(panels):
+        x = pad + (i % cols) * (w + pad)
+        y = pad // 2 + (i // cols) * (h + head)
+        d.text((x, y + 8), f"{label}: {name}", font=font, fill=(31, 35, 40))
+        canvas.paste(Image.fromarray((np.clip(a, 0, 1) * 255).astype("uint8")), (x, y + head - 10))
+    canvas.save(SHOTS / out_name, optimize=True)
+    print("wrote", out_name, canvas.size)
+
+
+def main():
+    if not (RAW / "_layout.json").exists():
+        sys.exit("Missing screenshots/_layout.json. Re-run the screenshot step first.")
+    figure("01_default_view.png", "accessibility_smoker_colours.png", "Smoker colours")
+    figure("03_bmi_colour.png", "accessibility_bmi_colours.png", "BMI colours")
+
+    rows = numbers()
+    lines = ["# Accessibility check: greyscale and colour-vision deficiency", "",
+             "Generated by `check_accessibility.py`. Relative luminance is Rec. 709; L* is CIE lightness (0 black, 100 white).", "",
+             "| Colour | Hex | Relative luminance | L* |", "|---|---|---|---|"]
+    lines += [f"| {n} | {h} | {y:.3f} | {l:.1f} |" for n, h, y, l in rows]
+    o, b = hex_rgb(PALETTE["Smoker (orange)"]), hex_rgb(PALETTE["Non-smoker (blue)"])
+    lines += ["", "## Smoker (orange) vs non-smoker (blue)", "",
+              f"- WCAG contrast ratio between the two colours: **{contrast(o, b):.2f}:1** (any visible lightness gap survives greyscale).",
+              f"- Lightness gap in greyscale: **{abs(lstar(luminance(o)) - lstar(luminance(b))):.1f} L\\*** (orange is lighter than blue).",
+              "- Lightness gap after each colour-vision simulation:"]
+    for k, v in cvd_distinct(PALETTE["Smoker (orange)"], PALETTE["Non-smoker (blue)"]).items():
+        lines.append(f"  - {k}: {v:.1f} L\\*")
+    ls = [lstar(luminance(hex_rgb(VIRIDIS[k]))) for k in ["BMI Underweight", "BMI Normal", "BMI Overweight", "BMI Obese"]]
+    steps = [ls[i] - ls[i + 1] for i in range(3)]
+    lines += ["", "## BMI colour ramp (viridis, ordered)", "",
+              f"- Lightness from underweight to obese: {', '.join(f'{v:.1f}' for v in ls)} L\\*",
+              f"- Every step gets darker (monotonic): **{all(s > 0 for s in steps)}**; smallest step {min(steps):.1f} L\\*, so the order is readable in greyscale.",
+              "- Viridis is perceptually uniform and designed to stay readable under common colour-vision deficiencies.",
+              "", "Simulated screenshots: `screenshots/accessibility_smoker_colours.png` and `accessibility_bmi_colours.png`."]
+    (ROOT / "ACCESSIBILITY.md").write_text("\n".join(lines) + "\n")
+    print("\n".join(lines))
+
+
+if __name__ == "__main__":
+    main()

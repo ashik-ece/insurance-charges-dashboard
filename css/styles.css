@@ -1,0 +1,125 @@
+/* Mini-Project 2: dashboard styles.
+   Gestalt notes:
+   - Enclosure: every view lives in its own white card on a grey page.
+   - Proximity: one shared gap (--gap) between all cards, so views read as peers;
+     the two breakdown views sit side by side and read as one group.
+   - Similarity: one colour mapping everywhere (orange = smoker, blue = non-smoker, grey = all people). */
+
+:root {
+  /* Smoker / non-smoker are Okabe-Ito colours: colour-blind safe and different in lightness. */
+  --smoker: #E69F00;
+  --nonsmoker: #0072B2;
+  --bar: #7F7F7F;
+  --bar-dim: #C4C4C4;
+  --bar-sel: #3B3B3B;
+  --ink: #1f2328;
+  --ink-soft: #57606a;      /* 6.4:1 on white (passes WCAG AA for small text) */
+  --page: #f3f4f6;
+  --card: #ffffff;
+  --line: #d8dce1;
+  --gap: 16px;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--page); color: var(--ink);
+  font: 14px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+main { max-width: 1200px; margin: 0 auto; padding: var(--gap); display: grid; gap: var(--gap); }
+
+/* ---------- header and global controls ---------- */
+header { display: flex; flex-wrap: wrap; gap: 12px var(--gap); align-items: flex-end; justify-content: space-between; }
+h1 { margin: 0; font-size: 24px; line-height: 1.2; }
+.sub { margin: 4px 0 0; color: var(--ink-soft); }
+.sub a { color: var(--nonsmoker); }
+.controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+/* Segmented control (used for the global smoker filter and the scatter colour switch) */
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--card); }
+.seg button {
+  border: 0; background: transparent; padding: 7px 12px; font: inherit; color: var(--ink); cursor: pointer;
+  display: inline-flex; align-items: center; gap: 6px; border-right: 1px solid var(--line);
+}
+.seg button:last-child { border-right: 0; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+.seg.small button { padding: 4px 10px; font-size: 12px; }
+.seg .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; border: 1px solid #fff; }
+#reset {
+  border: 1px solid var(--line); background: var(--card); border-radius: 8px; padding: 7px 12px; font: inherit; cursor: pointer;
+}
+#reset:disabled { color: #8a929b; cursor: default; }
+button:focus-visible, [tabindex]:focus-visible, summary:focus-visible { outline: 2px solid var(--nonsmoker); outline-offset: 2px; }
+
+/* ---------- visible selection state ---------- */
+.status {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 36px;
+  padding: 6px 12px; background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+}
+.status .lead { color: var(--ink-soft); font-size: 13px; margin-right: 4px; }
+.status .lead b { color: var(--ink); }
+.chip {
+  display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--ink); background: var(--ink); color: #fff;
+  border-radius: 999px; padding: 2px 10px; font: inherit; font-size: 12px; cursor: pointer;
+}
+.chip:hover { background: #3b4048; }
+.chip .x { font-weight: 700; opacity: .85; }
+
+/* ---------- cards (enclosure) ---------- */
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; min-width: 0; }
+.card h2 { margin: 0; font-size: 16px; }
+.card .cap { margin: 2px 0 2px; color: var(--ink-soft); font-size: 12px; }
+.card .hint { margin: 0 0 6px; color: var(--ink-soft); font-size: 12px; }
+.card .hint b { color: var(--ink); }
+.card-head { display: flex; flex-wrap: wrap; gap: 6px 16px; justify-content: space-between; align-items: flex-start; }
+.card-head .seg-wrap { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--ink-soft); }
+
+.kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--gap); }
+.kpi .label { color: var(--ink-soft); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+.kpi .value { font-size: 30px; font-weight: 700; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.kpi .note { color: var(--ink-soft); font-size: 12px; }
+
+.breakdown { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap); }
+@media (max-width: 860px) { .breakdown { grid-template-columns: 1fr; } }
+@media (max-width: 760px) { .kpis { grid-template-columns: 1fr; } }
+
+/* ---------- charts ---------- */
+svg { display: block; width: 100%; overflow: visible; }
+svg text { font-family: inherit; fill: var(--ink); }
+.axis path, .axis line { stroke: #8a929b; }
+.axis text { font-size: 11px; fill: var(--ink-soft); }
+.axis-title { font-size: 12px; fill: var(--ink-soft); }
+.bar-label { font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.cat-label { font-size: 12px; }
+.n-label { font-size: 11px; fill: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.whisker { stroke: var(--ink); stroke-width: 1.2; fill: none; }
+.barg, .regrow { cursor: pointer; }
+.barg:focus-visible, .regrow:focus-visible { outline: none; }
+.barg:focus-visible rect.bar { stroke: var(--nonsmoker); stroke-width: 2; }
+.regrow:focus-visible rect.rowbg { stroke: var(--nonsmoker); stroke-width: 2; }
+.direct { font-size: 12px; font-weight: 700; }
+.direct .sub2 { font-weight: 400; }
+.brush .selection { fill: #1f2328; fill-opacity: .06; stroke: #1f2328; stroke-dasharray: 4 3; }
+
+/* Inline legends: three items at most (limit is 7). Prefer direct labels where possible. */
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 2px 0 4px; font-size: 12px; color: var(--ink-soft); }
+.legend .item { display: inline-flex; align-items: center; gap: 5px; }
+.legend .sw { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.insight { margin: 6px 0 0; font-size: 12px; color: var(--ink-soft); border-left: 3px solid var(--line); padding-left: 8px; }
+.insight b { color: var(--ink); }
+
+#tip {
+  position: fixed; z-index: 10; pointer-events: none; background: #1f2328; color: #fff; padding: 8px 10px;
+  border-radius: 6px; font-size: 12px; line-height: 1.5; opacity: 0; transition: opacity .1s; max-width: 280px;
+}
+
+/* ---------- About the data ---------- */
+.about summary { cursor: pointer; font-size: 16px; font-weight: 700; }
+.about-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px var(--gap); margin-top: 8px; font-size: 13px; }
+.about-grid h3 { margin: 8px 0 2px; font-size: 13px; }
+.about-grid p, .about-grid ul { margin: 0; color: var(--ink-soft); }
+.about-grid ul { padding-left: 18px; }
+.about a { color: var(--nonsmoker); }
+@media (max-width: 860px) { .about-grid { grid-template-columns: 1fr; } }
+footer { color: var(--ink-soft); font-size: 12px; }
+
+@media (prefers-reduced-motion: reduce) { #tip { transition: none; } }
