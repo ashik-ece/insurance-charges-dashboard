@@ -10,6 +10,7 @@
     IV.summary.kpis(); IV.summary.status();
     d3.select("#reset").property("disabled", !IV.anyFilter());
     d3.selectAll("#smokerToggle button").attr("aria-pressed", function () { return this.dataset.v === S.smoker; });
+    d3.selectAll(".legend-toggle").attr("aria-pressed", function () { return this.dataset.v === S.smoker; });
   };
 
   function resetAll() {
@@ -21,6 +22,11 @@
 
   // Global controls
   d3.selectAll("#smokerToggle button").on("click", function () { S.smoker = this.dataset.v; IV.updateAll(IV.DUR); });
+  // Region legend doubles as the smoker filter; a second click returns to "All" (not null, so IV.toggle is not used)
+  d3.selectAll(".legend-toggle").on("click", function () {
+    S.smoker = S.smoker === this.dataset.v ? "All" : this.dataset.v;
+    IV.updateAll(IV.DUR);
+  });
   d3.select("#reset").on("click", resetAll);
   document.addEventListener("keydown", ev => { if (ev.key === "Escape") resetAll(); });
   IV.scatter.wireColorSwitch();

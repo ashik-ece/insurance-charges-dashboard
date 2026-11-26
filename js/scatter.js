@@ -13,8 +13,10 @@
     const H = Math.max(320, Math.min(440, Math.round(W * 0.38)));
     const m = { top: 8, right: 96, bottom: 44, left: 62 };
     const iw = W - m.left - m.right, ih = H - m.top - m.bottom;
-    const x = d3.scaleLinear().domain([17, 65]).range([0, iw]);
-    const y = d3.scaleLinear().domain([0, 66000]).range([ih, 0]);
+    // Axis ranges come from the data: one year of padding on each side of age, about 3.5% headroom above the top charge
+    const [ageMin, ageMax] = d3.extent(IV.data, d => d.age);
+    const x = d3.scaleLinear().domain([ageMin - 1, ageMax + 1]).range([0, iw]);
+    const y = d3.scaleLinear().domain([0, d3.max(IV.data, d => d.charges) * 1.035]).range([ih, 0]);
     Object.assign(sc, { W, H, m, iw, ih, x, y });
 
     const svg = host.append("svg").attr("viewBox", "0 0 " + W + " " + H).attr("height", H).attr("role", "img")
@@ -24,10 +26,10 @@
 
     // Axes keep rulers and ticks; gridlines are removed to protect the data-ink ratio.
     g.append("g").attr("class", "axis").attr("transform", "translate(0," + ih + ")")
-      .call(d3.axisBottom(x).tickValues([20, 30, 40, 50, 60]).tickSizeOuter(0));
+      .call(d3.axisBottom(x).ticks(5).tickSizeOuter(0));
     g.append("g").attr("class", "axis")
       .call(d3.axisLeft(y).ticks(6).tickFormat(v => v === 0 ? "$0" : "$" + v / 1000 + "k").tickSizeOuter(0));
-    g.append("text").attr("class", "axis-title").attr("x", iw / 2).attr("y", ih + 36).attr("text-anchor", "middle").text("Age (18-64)");
+    g.append("text").attr("class", "axis-title").attr("x", iw / 2).attr("y", ih + 36).attr("text-anchor", "middle").text("Age (" + ageMin + "-" + ageMax + ")");
     g.append("text").attr("class", "axis-title").attr("transform", "rotate(-90)").attr("x", -ih / 2).attr("y", -48)
       .attr("text-anchor", "middle").text("Annual charges ($)");
 
