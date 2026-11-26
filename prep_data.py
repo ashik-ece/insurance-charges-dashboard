@@ -3,7 +3,7 @@ Data preparation for the Medical Cost dashboard (Mini-Project 2).
 
 Reads the raw Kaggle "Medical Cost Personal Datasets" file (data/insurance.csv),
 validates it, derives ordinal columns used by the dashboard, and writes
-data/insurance_clean.csv for Tableau.
+data/insurance_clean.csv plus the data.js file that the D3 dashboard loads.
 
 Source: https://www.kaggle.com/datasets/mirichoi0218/insurance
 Usage:  python3 prep_data.py
@@ -17,7 +17,9 @@ import pandas as pd
 DATA_DIR = Path(__file__).parent / "data"
 RAW_PATH = DATA_DIR / "insurance.csv"
 CLEAN_PATH = DATA_DIR / "insurance_clean.csv"
-JS_PATH = Path(__file__).parent / "prototype" / "data.js"
+# The dashboard lives in prototype/ in the project folder and at the top level in the published repository.
+APP_DIR = Path(__file__).parent / "prototype"
+JS_PATH = (APP_DIR if APP_DIR.is_dir() else APP_DIR.parent) / "data.js"
 
 # WHO adult BMI bands; order matters because the column is ordinal.
 BMI_BINS = [0, 18.5, 25, 30, float("inf")]

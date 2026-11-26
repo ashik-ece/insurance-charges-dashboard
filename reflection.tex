@@ -1,8 +1,8 @@
-% Mini-Project 2 - Final reflection (page 1) and final channel justification table (page 2, appendix)
+% Mini-Project 2 - Final reflection and final channel justification table (one page)
 % Build: tectonic reflection.tex   (or: pdflatex reflection.tex)
 
 \documentclass[10pt]{article}
-\usepackage[margin=0.75in,top=0.65in,bottom=0.6in]{geometry}
+\usepackage[margin=0.6in,top=0.45in,bottom=0.45in]{geometry}
 \usepackage[T1]{fontenc}
 \usepackage{tgtermes}
 \usepackage{booktabs,tabularx,array}
@@ -10,7 +10,7 @@
 \newcolumntype{Y}{>{\raggedright\arraybackslash}X}
 
 \setlength{\parindent}{0pt}
-\setlength{\parskip}{0.45em}
+\setlength{\parskip}{0.3em}
 \pagestyle{empty}
 
 \begin{document}
@@ -21,26 +21,26 @@
 
 \textbf{Expressiveness principle (channel matches data type).} Smoker status is nominal, so it gets hue, an orange/blue pair from the Okabe--Ito palette. BMI category is ordinal, so it keeps its WHO order on the x-axis and, when I colour the dots by BMI, I use a light-to-dark viridis ramp (lightness, not hue, carries the order). Region is unordered, so it is separated spatially and sorted by its average only to make the ranking easy. I tested the palette: the smoker pair differs by 24.6 L* in greyscale and stays apart under deuteranopia, protanopia and tritanopia, and the four BMI steps each differ by at least 17 L*. The cost is that colouring by BMI replaces the smoker hue, so I made it an opt-in switch, not the default.
 
-\textbf{Gestalt: enclosure, proximity, similarity, hierarchy.} Every view sits in its own card (enclosure). All cards share one 16\,px gap, and the two breakdown views sit side by side, so they read as one group below the hero scatter (proximity). One colour mapping runs through all views, and the region bars reuse the smoker colours, so the eye links them to the scatter without a legend (similarity). The reading order follows size and position: insight headline, selection bar, KPI tiles, hero scatter, breakdowns, About the data. The trade-off is a long scrolling page, plus one short ``Try it'' hint under each view, because the TA noted that the linking is not obvious without instructions.
+\textbf{Gestalt: enclosure, proximity, similarity, hierarchy.} Every view sits in its own card (enclosure). All cards share one 16\,px gap, and the two breakdown views sit side by side, so they read as one group below the hero scatter (proximity). One colour mapping runs through all views, and the region bars reuse the smoker colours, so the eye links them to the scatter (similarity); a two-item key sits above them. The reading order follows size and position: insight headline, selection bar, KPI tiles, hero scatter, breakdowns, About the data. The trade-off is a long scrolling page, plus one short ``Try it'' hint at the top of each view, because the TA noted that the linking is not obvious without instructions.
 
-\textbf{Data-ink ratio and direct labelling.} I removed gridlines, replaced the scatter legend with three direct labels (one per band), and moved sex, children and the BMI value into the tooltip instead of onto the marks. Only the BMI colour mode needs a legend (four items). The cost is that low-priority variables are available only on hover.
+\textbf{Data-ink ratio and direct labelling.} I removed gridlines, replaced the scatter legend with three direct labels (one per band), and moved sex, children and the BMI value into the tooltip instead of onto the marks. Apart from the two-item key in the region view, only the BMI colour mode needs a legend (four items). The cost is that low-priority variables are available only on hover.
 
 \textbf{Stevens' power law (a choice I did not make).} Perceived area grows more slowly than real area (exponent about 0.7), so encoding charges as circle size would understate differences. I used length and position instead.
 
 \textbf{Trade-offs I would defend.} (1) The BMI chart is not split by smoker, because a fourth grouped chart would clutter a clean three-view layout; RQ2's ``more so for smokers'' needs the Smokers button. (2) The scatter's ``three bands'' had two causes: non-smokers form one band, and smokers split by BMI (99\% of smokers with BMI $\ge 30$ are billed over \$30k, against 6\% below 30). I explain this in a line under the chart and in the optional BMI colouring, but I checked BMI, sex, region and children and found no variable that explains the few non-smokers who sit far above their band. (3) The dashboard shows association, not cause, and it says so.
 
-\newpage
-\textbf{Appendix: final channel justification table (matches the dashboard).} Changes from the Week 5 proposal: D3.js instead of Tableau; a global smoker toggle; region bars split by smoker; confidence whiskers and $n$; optional BMI colouring.
+\vspace{0.2em}
+\textbf{Final channel justification table (matches the dashboard).} Changes from the Week 5 proposal: D3.js instead of Tableau; a global smoker toggle; region bars split by smoker; confidence whiskers and $n$; optional BMI colouring.
 
-\vspace{0.3em}
-\small
+\par\vspace{0.1em}
+\footnotesize
 \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.6cm} >{\raggedright\arraybackslash}p{2.1cm} >{\raggedright\arraybackslash}p{2.3cm} Y >{\raggedright\arraybackslash}p{1.4cm}@{}}
 \toprule
 \textbf{Variable} & \textbf{Type} & \textbf{Mark} & \textbf{Channel and justification} & \textbf{View} \\
 \midrule
 Charges & Quantitative & Point; bar & Vertical position / bar length on a common baseline: the strongest channels, for the most important variable (Cleveland \& McGill). & 1, 2, 3 \\
 Age & Quantitative & Point & Horizontal position: second key quantity, and position shows the age trend precisely. & 1 \\
-Smoker status & Nominal (2) & Point; bar & Hue, orange \#E69F00 / blue \#0072B2: an identity channel for nominal data, colour-blind safe, differs in lightness. Direct labels, no legend. & 1, 3 \\
+Smoker status & Nominal (2) & Point; bar & Hue, orange \#E69F00 / blue \#0072B2: an identity channel for nominal data, colour-blind safe, differs in lightness. Direct labels in the scatter; a two-item key in view 3. & 1, 3 \\
 BMI category & Ordinal (4) & Bar; point (optional) & Position in WHO order (bars); light-to-dark viridis ramp when the dots are coloured by BMI. Order carried by position and lightness, never by hue. & 2, 1 \\
 Region & Nominal (4) & Bar row & Spatial separation (one row each), sorted by average so the ranking is readable. & 3 \\
 Uncertainty and $n$ & Derived & Whisker; text & 95\% interval drawn on the same scale as the bar; $n$ as a label. Small groups ($n<30$) get an asterisk. & 2, 3 \\
@@ -49,7 +49,7 @@ Selection state & Interaction & Highlight; chip & Dark vs light grey bars (light
 \bottomrule
 \end{tabularx}
 
-\vspace{0.6em}
+\par\vspace{0.2em}
 \textbf{Dimensions encoded on marks: 5} (charges, age, smoker, BMI category, region), plus the derived uncertainty and $n$; three more dimensions (sex, children, BMI value) are in the tooltip.
 
 \end{document}
